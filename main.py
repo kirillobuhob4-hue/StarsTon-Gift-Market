@@ -298,7 +298,33 @@ async def read_json(request):
 async def api_health(request):
     return json_ok(service="StarsTon Gift Market API")
 
+async def api_reset(request):
+    user = await get_api_user(request)
 
+    async with db_pool.acquire() as db:
+        async with db.transaction():
+            await ensure_user(db, user["id"])
+
+            await db.execute(
+                "DELETE FROM inventory WHERE user_id = $1",
+                user["id"],
+            )
+
+            await db.execute(
+                """
+                UPDATE users
+                SET balance = 1000
+                WHERE user_id = $1
+                """,
+                user["id"],
+            )
+
+    return json_ok(
+        success=True,
+        balance=1000,
+        inventory_count=0,
+        message="Прогресс сброшен",
+    )
 async def api_profile(request):
     user = await get_api_user(request)
 
