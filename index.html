@@ -249,10 +249,11 @@ async function apiRequest(path, options = {}) {
 const nameElement = document.getElementById("telegramName");;
 apiRequest("/api/profile")
   .then(data => {
-    console.log("Профиль с сервера:", data);
+    nameElement.textContent = data.user.first_name;
+    alert("Сервер подключён! Баланс: " + data.balance);
   })
   .catch(error => {
-    console.error("Ошибка подключения:", error.message);
+    alert("Ошибка подключения: " + error.message);
   });
 if (telegramUser) {
   nameElement.textContent = telegramUser.first_name;
