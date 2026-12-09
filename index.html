@@ -686,50 +686,6 @@ function updateListingGiftOptions(){
  });
 }
 
-function sellInventoryGift(index){
- const gift = state.inventory[index];
- if(!gift)return;
-
- switchTab('sell');
-
- const select = document.getElementById('listingGift');
- if(select){
-  select.value = String(index);
- }
-}
-function createListing(){
- const s=document.getElementById('listingGift');
- const p=Number(document.getElementById('listingPrice').value);
- const d=document.getElementById('listingDescription').value.trim();
-
- if(s.value===''||!state.inventory[Number(s.value)]){
-  showNotice('🎁 Выбери подарок','Сначала выбери подарок из инвентаря.');
-  return;
- }
- if(!Number.isSafeInteger(p)||p<1){
-  showNotice('⭐ Проверь цену','Цена должна быть целым числом больше нуля.');
-  return;
- }
- if(!d){
-  showNotice('📝 Добавь описание','Напиши пару слов о подарке.');
-  return;
- }
-
- const gift=state.inventory.splice(Number(s.value),1)[0];
- state.playerListings.unshift({
-  id:Date.now()+Math.random(),
-  name:gift.name,rarity:gift.rarity,
-  originalPrice:gift.price,price:p,
-  description:d,seller:'Ты'
- });
-
- document.getElementById('listingPrice').value='';
- document.getElementById('listingDescription').value='';
- updateListingGiftOptions();
- render();
- renderInventory();
- showNotice('📤 Объявление создано','Подарок выставлен на твоём рынке.');
-}
 
 function generateBuyOffers(){
  const all=cases.flatMap(c=>c.drops);
