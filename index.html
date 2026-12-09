@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StarsTon Gift Market</title>
@@ -208,7 +209,14 @@ const exchangeTraders=[
  {name:'Илья',personality:'Быстрый и решительный.',greeting:'Привет! Давай сразу к делу.',likes:['rare','mythic','legendary'],gift:{name:'💠 Сапфир',price:150,rarity:'legendary'}},
  {name:'Дима',personality:'Жёсткий торговец. Всегда ищет преимущество.',greeting:'Сначала покажи предложение.',likes:['mythic','legendary'],gift:{name:'🪽 Крылья',price:90,rarity:'mythic'}}
 ];
+const tg = window.Telegram.WebApp;
 
+tg.ready();
+tg.expand();
+
+const telegramUser = tg.initDataUnsafe?.user;
+
+console.log("Telegram user:", telegramUser);
 let state={balance:300,inventory:[],opened:0,playerListings:[]};
 let selectedCaseIndex=null,opening=false,currentPrize=null,currentTraderIndex=null,noticeTimer=null,sellOffers=[],buyOffers=[];
 
