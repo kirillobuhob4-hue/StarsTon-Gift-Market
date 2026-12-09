@@ -470,7 +470,11 @@ async def api_open_case(request):
             )
 
             new_balance = balance - case["price"]
-
+print(
+    f"CASE OPEN: user={user['id']}, "
+    f"old_balance={balance}, "
+    f"new_balance={new_balance}"
+)
     return json_ok(
     gift={
         "id": item_id,
