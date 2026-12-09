@@ -567,20 +567,25 @@ if(tab==='daily'){
  }
 }
 
+
 function renderInventory(){
  const el=document.getElementById('inventoryItems');
+
  if(!state.inventory.length){
   el.innerHTML='<p class="muted">Пока нет подарков 😔</p>';
   return;
  }
+
  el.innerHTML=state.inventory.map((g,i)=>`
  <div class="gift rarity-${g.rarity}">
   <div class="emoji">${escapeHTML(g.name.split(' ')[0])}</div>
   <strong>${escapeHTML(g.name)}</strong>
   <div class="price">⭐ ${fmt(g.price)}</div>
   <small>${rarityLabel(g.rarity)}</small>
+  <button onclick="generateSellOffers()">💰 Продать</button>
  </div>`).join('');
 }
+
 function renderProfile(){
  document.getElementById('profileBalance').textContent=fmt(state.balance)+' ⭐';
  document.getElementById('inventoryCount').textContent=state.inventory.length;
