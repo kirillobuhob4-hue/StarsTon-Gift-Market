@@ -598,7 +598,6 @@ if(tab==='daily'){
 
 
 function renderInventory(){
-  console.log("INVENTORY RENDER WORKS");
  const el=document.getElementById('inventoryItems');
 
  if(!state.inventory.length){
@@ -606,13 +605,12 @@ function renderInventory(){
   return;
  }
 
- el.innerHTML=state.inventory.map((g,i)=>`
- <div class="gift rarity-${g.rarity}">
-  <div class="emoji">${escapeHTML(g.name.split(' ')[0])}</div>
-  <strong>${escapeHTML(g.name)}</strong>
-  <div class="price">⭐ ${fmt(g.price)}</div>
-  <small>${rarityLabel(g.rarity)}</small>
-  <button onclick="generateSellOffers()">💰 Продать</button>
+ el.innerHTML=state.inventory.map(g=>`
+ <div class="gift rarity-${g.rarity || 'ordinary'}">
+  <div class="emoji">${escapeHTML((g.name || '🎁').split(' ')[0])}</div>
+  <strong>${escapeHTML(g.name || 'Подарок')}</strong>
+  <div class="price">⭐ ${fmt(Number(g.price) || 0)}</div>
+  <small>${rarityLabel(g.rarity || 'ordinary')}</small>
  </div>`).join('');
 }
 
