@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StarsTon Gift Market</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#090b14;--panel:#151827;--line:#292d43;--purple:#8b5cf6;--gold:#ffd76a}
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;padding:20px 16px 100px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+.logo{font-size:21px;font-weight:bold;color:#a78bfa}
+.avatar{background:#24243b;padding:12px;border-radius:50%}
+.balance{position:fixed;top:13px;right:65px;z-index:1000;background:linear-gradient(135deg,#30205c,#171b35);border:1px solid rgba(255,215,100,.35);border-radius:30px;padding:9px 16px;box-shadow:0 0 15px rgba(150,110,255,.18)}
+.amount{color:var(--gold);font-size:17px;font-weight:bold;margin:0}
+h2{font-size:20px;margin:24px 0 15px}
+p{line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.gift{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:17px;text-align:center;min-width:0}
+.emoji{font-size:40px;margin-bottom:9px}
+.price{color:var(--gold);margin:10px 0;font-weight:bold}
+button{border:0;border-radius:11px;padding:12px;background:linear-gradient(110deg,#7654e8,#a15bff);color:white;font-weight:bold;width:100%;cursor:pointer}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.secondary{background:#303653}
+nav{position:fixed;bottom:0;left:0;right:0;background:#111321;display:flex;justify-content:space-around;padding:12px 4px;z-index:100}
+nav span{font-size:12px;color:#c4bddc;text-align:center;cursor:pointer;min-width:62px}
+.page{display:none}.page.active{display:block}
+#casePage{display:none}
+.roulette{display:none;overflow:hidden;position:relative;background:#101426;border:2px solid var(--purple);border-radius:16px;margin:20px 0;height:125px}
+.roulette-track{display:flex;align-items:center;gap:10px;height:100%;width:max-content;padding:10px}
+.roulette-item{width:65px;height:75px;background:#20232e;border:1px solid #383d4d;border-radius:10px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:25px;flex-shrink:0}
+.roulette-item small{font-size:9px;color:#fff;margin-top:4px;text-align:center}
+.roulette-pointer{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#facc15;transform:translateX(-50%);z-index:2}
+.rarity-common{background:linear-gradient(135deg,#14532d,#166534)!important;border:1px solid #22c55e!important}
+.rarity-rare{background:linear-gradient(135deg,#1e3a8a,#1d4ed8)!important;border:1px solid #3b82f6!important}
+.rarity-mythic{background:linear-gradient(135deg,#7f1d1d,#b91c1c)!important;border:1px solid #ef4444!important}
+.rarity-legendary{background:linear-gradient(135deg,#78350f,#ca8a04)!important;border:1px solid #facc15!important}
+.rarity-ultra{background:linear-gradient(120deg,#6d28d9,#ec4899,#06b6d4,#6d28d9)!important;background-size:300% 300%!important;animation:ultraGlow 4s ease infinite}
+@keyframes ultraGlow{0%{background-position:0 50%}50%{background-position:100% 50%}100%{background-position:0 50%}}
+#winResult:not(:empty){position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.82)}
+.win-card{width:100%;max-width:340px;padding:25px;border-radius:22px;text-align:center;box-shadow:0 0 40px rgba(139,92,246,.4);animation:winAppear .35s ease}
+.win-card button{margin-top:10px;padding:14px}
+.win-card button:first-of-type{background:#22c55e}
+@keyframes winAppear{from{opacity:0;transform:scale(.75)}to{opacity:1;transform:scale(1)}}
+.ultra-win{box-shadow:0 0 20px #a855f7,0 0 45px #ec4899,0 0 70px #06b6d4;border:2px solid #d8b4fe}
+.ultra-title{color:#f0abfc;text-shadow:0 0 10px #d946ef,0 0 25px #8b5cf6}
+.ultra-flash{position:fixed;inset:0;z-index:9998;pointer-events:none;background:white;animation:flash .7s ease-out forwards}
+@keyframes flash{0%{opacity:0}15%{opacity:.8}100%{opacity:0}}
+.confetti{position:fixed;top:-25px;z-index:10000;pointer-events:none;font-size:24px;animation:fall 2.5s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+#caseDrops{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#caseDrops .gift{padding:8px 4px;border-radius:12px}
+#caseDrops .emoji{font-size:27px;margin-bottom:4px}
+#caseDrops .price{margin:5px 0}
+.trade-menu{display:flex;flex-direction:column;gap:16px;margin-top:25px}
+.trade-menu button{min-height:95px;padding:24px;border:1px solid #ffffff30;border-radius:22px;font-size:24px;background:linear-gradient(135deg,#303958,#171b2e)}
+.market-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px;margin-top:20px}
+.market-grid .gift{background:linear-gradient(145deg,#312a58,#13172b);border:1px solid #a08cff40;border-radius:21px;padding:20px}
+.market-grid .gift strong{display:block;color:#c7b7ff;margin-bottom:12px}
+.market-grid .gift p{color:#c1c6dc;font-size:14px;overflow-wrap:anywhere}
+.form{margin-top:18px;padding:20px;border:1px solid #a08cff55;border-radius:20px;background:linear-gradient(145deg,#302957,#11162a)}
+label{display:block;color:#c7c0e8;font-size:14px;font-weight:bold;margin:15px 0 8px}
+input,select,textarea{width:100%;padding:13px;border:1px solid #a08cff55;border-radius:12px;color:white;background:#171c32;font:15px Arial;outline:none}
+textarea{min-height:90px;resize:vertical}
+option{background:#171c32;color:white}
+#exchangeChat{display:none;margin-top:18px;padding:16px;border:1px solid #a08cff55;border-radius:20px;background:#171c32}
+.chat-header{display:flex;gap:12px;align-items:center}
+.chat-header button{width:auto}
+.messages{display:flex;flex-direction:column;gap:10px;min-height:190px;max-height:330px;overflow:auto;padding:15px 0}
+.message{max-width:85%;padding:11px 14px;border-radius:15px;line-height:1.4;overflow-wrap:anywhere}
+.message.trader{align-self:flex-start;background:#34345e}
+.message.player{align-self:flex-end;background:#7654e8}
+.message small{display:block;color:#d2c9ef;font-size:11px;margin-bottom:4px}
+.chat-input{display:flex;gap:8px}
+.chat-input button{width:52px}
+.notice{position:fixed;z-index:10001;left:50%;bottom:95px;width:calc(100% - 36px);max-width:340px;padding:17px;border:1px solid #aa91ff77;border-radius:18px;background:linear-gradient(145deg,#37305f,#171c35);text-align:center;opacity:0;pointer-events:none;transform:translate(-50%,18px);transition:.25s}
+.notice.show{opacity:1;transform:translate(-50%,0)}
+.notice strong{display:block;color:var(--gold);margin-bottom:7px}
+.muted{color:#a9b0ca}
+@media(max-width:420px){body{padding-left:12px;padding-right:12px}.balance{right:58px;padding:8px 11px}.amount{font-size:15px}#caseDrops{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="logo">✦ StarsTon Market</div><div class="avatar">👤</div></header>
+<div class="balance"><div class="amount" id="balance">1 000 ⭐</div></div>
+
+<main>
+<section id="casesPage" class="page active">
+  <h2 id="casesTitle">🎁 Кейсы</h2>
+  <div class="grid" id="gifts"></div>
+</section>
+
+<section id="casePage">
+  <button class="secondary" onclick="closeCasePage()">← Назад к кейсам</button>
+  <h2 id="caseTitle"></h2><p id="casePrice" class="muted"></p>
+  <h3>🎰 Открытие кейса</h3>
+  <div class="roulette" id="roulette"><div class="roulette-pointer"></div><div class="roulette-track" id="rouletteTrack"></div></div>
+  <button id="openButton" onclick="startCaseOpening()">Открыть кейс</button>
+  <h3>🎁 Возможные подарки</h3><div id="caseDrops"></div>
+</section>
+<div id="winResult"></div>
+
+<section id="inventoryPage" class="page"><h2>🎒 Мой инвентарь</h2><div id="inventoryItems" class="grid"></div></section>
+<section id="profilePage" class="page">
+  <h2>👤 Мой профиль</h2><div class="balance" style="position:static;display:inline-block"><div id="profileBalance" class="amount">1 000 ⭐</div></div>
+  <p>🎁 Подарков в инвентаре: <b id="inventoryCount">0</b></p>
+  <p>📦 Открыто кейсов: <b id="openedCount">0</b></p>
+  <button class="secondary" onclick="resetGame()">Сбросить локальный прогресс</button>
+</section>
+
+<section id="tradePage" class="page">
+  <h2>🤝 Торговля</h2>
+  <div class="trade-menu">
+    <button onclick="switchTab('sell')">💰 Продать</button>
+    <button onclick="switchTab('buy')">🛍️ Купить</button>
+    <button onclick="switchTab('exchange')">🔄 Обменять</button>
+  </div>
+</section>
+<section id="sellPage" class="page">
+  <button class="secondary" onclick="switchTab('trade')">← Назад</button>
+  <h2>📤 Выставить подарок</h2><p class="muted">Создай собственное объявление на рынке.</p>
+  <div class="form">
+    <label>🎁 Выбери подарок</label><select id="listingGift"><option value="">Выбери подарок из инвентаря</option></select>
+    <label>⭐ Цена</label><input id="listingPrice" type="number" min="1" placeholder="Например, 150">
+    <label>📝 Описание</label><textarea id="listingDescription" maxlength="200" placeholder="Расскажи о своём подарке..."></textarea>
+    <button onclick="createListing()">📤 Выставить на рынок</button>
+  </div>
+  <h3>🤝 Предложения от торговцев</h3><div id="sellOffers" class="market-grid"></div>
+</section>
+<section id="buyPage" class="page">
+  <button class="secondary" onclick="switchTab('trade')">← Назад</button>
+  <h2>🛍️ Покупка подарков</h2><p class="muted">Подарки от торговцев и объявления игроков.</p>
+  <div id="buyOffers" class="market-grid"></div>
+  <h2>📋 Мои объявления</h2><div id="myListings" class="market-grid"></div>
+</section>
+<section id="exchangePage" class="page">
+  <button class="secondary" onclick="switchTab('trade')">← Назад</button>
+  <h2>🔄 Обмен подарками</h2><p class="muted">Выбери собеседника для переговоров.</p>
+  <div id="exchangePeople" class="market-grid"></div>
+  <div id="exchangeChat">
+    <div class="chat-header"><button class="secondary" onclick="closeExchangeChat()">← Назад</button><h3 id="exchangeChatTitle">💬 Переговоры</h3></div>
+    <div id="exchangeTargetGift" class="gift"></div>
+    <button onclick="showExchangeOfferForm()">🎁 Предложить обмен</button>
+    <div id="exchangeOfferForm" class="form" style="display:none">
+      <h3>🤝 Новое предложение</h3>
+      <label>🎁 Какой подарок отдаёшь?</label><select id="exchangeGiftSelect"><option value="">Выбери подарок</option></select>
+      <label>⭐ Доплата торговцу</label><input id="exchangeExtraStars" type="number" min="0" value="0">
+      <button onclick="sendExchangeOffer()">Отправить предложение</button>
+      <button class="secondary" style="margin-top:8px" onclick="hideExchangeOfferForm()">Отмена</button>
+    </div>
+    <div id="exchangeMessages" class="messages"></div>
+    <div class="chat-input"><input id="exchangeInput" maxlength="250" placeholder="Напиши обменщику..." onkeydown="if(event.key==='Enter')sendExchangeMessage()"><button onclick="sendExchangeMessage()">➤</button></div>
+  </div>
+</section>
+</main>
+
+<nav>
+  <span onclick="switchTab('cases')">🎁<br>Кейсы</span>
+  <span onclick="switchTab('inventory')">🎒<br>Инвентарь</span>
+  <span onclick="switchTab('trade')">🤝<br>Торговля</span>
+  <span onclick="switchTab('profile')">👤<br>Профиль</span>
+</nav>
+
+<script>
+const STORAGE_KEY='starstonGiftMarket_v3';
+const cases=[
+ {emoji:'📦',name:'Обычный кейс',price:20,drops:[
+  {name:'🧸 Мишка',chance:12,price:5,rarity:'common'},{name:'🌷 Букет',chance:10,price:8,rarity:'common'},{name:'❤️ Сердце',chance:10,price:10,rarity:'common'},{name:'🎂 Торт',chance:9,price:12,rarity:'common'},{name:'🦄 Единорог',chance:8,price:20,rarity:'common'},{name:'🎀 Бантик',chance:8,price:7,rarity:'common'},{name:'💍 Кольцо',chance:7,price:25,rarity:'rare'},{name:'🐉 Дракон',chance:7,price:30,rarity:'rare'},{name:'🌈 Радуга',chance:6,price:15,rarity:'common'},{name:'🦋 Бабочка',chance:6,price:9,rarity:'common'},{name:'⚡ Молния',chance:5,price:18,rarity:'rare'},{name:'🌙 Луна',chance:4,price:22,rarity:'rare'},{name:'☀️ Солнце',chance:3,price:24,rarity:'rare'},{name:'🪄 Волшебная палочка',chance:3,price:28,rarity:'rare'},{name:'🏎️ Гонка',chance:2,price:30,rarity:'rare'}]},
+ {emoji:'💜',name:'Редкий кейс',price:50,drops:[
+  {name:'💎 Алмаз',chance:18,price:45,rarity:'rare'},{name:'🚀 Ракета',chance:16,price:40,rarity:'rare'},{name:'🏆 Кубок',chance:14,price:55,rarity:'rare'},{name:'👑 Корона',chance:12,price:75,rarity:'mythic'},{name:'🪐 Планета',chance:10,price:60,rarity:'rare'},{name:'🔮 Кристалл',chance:9,price:80,rarity:'mythic'},{name:'🪽 Крылья',chance:8,price:90,rarity:'mythic'},{name:'🐲 Золотой дракон',chance:6,price:120,rarity:'legendary'},{name:'💠 Сапфир',chance:4,price:150,rarity:'legendary'},{name:'🦚 Павлин',chance:3,price:180,rarity:'legendary'}]},
+ {emoji:'👑',name:'Элитный кейс',price:100,drops:[
+  {name:'🌟 Звезда',chance:20,price:80,rarity:'mythic'},{name:'💫 Комета',chance:17,price:100,rarity:'mythic'},{name:'🏰 Замок',chance:15,price:130,rarity:'mythic'},{name:'🐉 Древний дракон',chance:13,price:180,rarity:'legendary'},{name:'💎 Королевский алмаз',chance:12,price:220,rarity:'legendary'},{name:'👑 Золотая корона',chance:10,price:250,rarity:'legendary'},{name:'🦅 Феникс',chance:8,price:300,rarity:'legendary'},{name:'🌌 Галактика',chance:5,price:500,rarity:'legendary'}]},
+ {emoji:'💎',name:'ULTRA CASE',price:1000,drops:[
+  {name:'🪬 Амулет вечности',chance:30,price:500,rarity:'common'},{name:'💜 Сердце галактики',chance:25,price:700,rarity:'common'},{name:'🐲 Космический дракон',chance:18,price:900,rarity:'rare'},{name:'👑 Императорская корона',chance:12,price:1200,rarity:'rare'},{name:'🌠 Звёздный феникс',chance:8,price:1500,rarity:'mythic'},{name:'🌌 Вселенная',chance:5,price:3000,rarity:'mythic'},{name:'💠 Абсолютный алмаз',chance:1,price:5000,rarity:'ultra'},{name:'🏆 Артефакт богов',chance:1,price:8000,rarity:'ultra'}]}
+];
+const traderNames=['Артём','Макс','Никита','Славик','Коля','Даня','Егор','Матвей','Илья','Дима','Саша','Тимур','Рома','Вадим','Лёша','Миша','Глеб','Паша','Федя','Кирилл','Денис','Стас','Женя','Олег','Руслан'];
+const exchangeTraders=[
+ {name:'Артём',personality:'Коллекционер редких подарков. Любит торговаться.',greeting:'Привет! Есть что-нибудь действительно редкое?',likes:['rare','mythic','legendary'],gift:{name:'💍 Кольцо',price:25,rarity:'rare'}},
+ {name:'Макс',personality:'Спокойный практик. Ищет выгодные сделки.',greeting:'Здорово. Давай посмотрим, что можно обменять.',likes:['rare','mythic'],gift:{name:'🚀 Ракета',price:40,rarity:'rare'}},
+ {name:'Никита',personality:'Авантюрист. Любит необычные предложения.',greeting:'О, интересно! Надеюсь, ты приготовил что-то необычное.',likes:['mythic','legendary','ultra'],gift:{name:'🔮 Кристалл',price:80,rarity:'mythic'}},
+ {name:'Славик',personality:'Коллекционер тематических подарков.',greeting:'Привет! Покажи, что есть в твоей коллекции.',likes:['common','rare','legendary'],gift:{name:'🌈 Радуга',price:15,rarity:'common'}},
+ {name:'Коля',personality:'Упрямый переговорщик. Трудно соглашается.',greeting:'Ну, удиви меня. Только не предлагай что попало.',likes:['mythic','legendary'],gift:{name:'👑 Корона',price:75,rarity:'mythic'}},
+ {name:'Даня',personality:'Любит крупные обмены.',greeting:'Может, устроим большую сделку?',likes:['rare','mythic','legendary'],gift:{name:'🏆 Кубок',price:55,rarity:'rare'}},
+ {name:'Егор',personality:'Охотник за легендарными подарками.',greeting:'Меня интересуют действительно ценные вещи!',likes:['legendary','ultra'],gift:{name:'🐲 Золотой дракон',price:120,rarity:'legendary'}},
+ {name:'Матвей',personality:'Практичный торговец. Иногда просит доплату.',greeting:'Давай обсудим обмен.',likes:['rare','mythic'],gift:{name:'🪐 Планета',price:60,rarity:'rare'}},
+ {name:'Илья',personality:'Быстрый и решительный.',greeting:'Привет! Давай сразу к делу.',likes:['rare','mythic','legendary'],gift:{name:'💠 Сапфир',price:150,rarity:'legendary'}},
+ {name:'Дима',personality:'Жёсткий торговец. Всегда ищет преимущество.',greeting:'Сначала покажи предложение.',likes:['mythic','legendary'],gift:{name:'🪽 Крылья',price:90,rarity:'mythic'}}
+];
+
+let state={balance:1000,inventory:[],opened:0,playerListings:[]};
+let selectedCaseIndex=null,opening=false,currentPrize=null,currentTraderIndex=null,noticeTimer=null,sellOffers=[],buyOffers=[];
+
+function loadState(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(STORAGE_KEY));
+  if(saved&&typeof saved.balance==='number'){state={...state,...saved};}
+ }catch(e){}
+}
+function saveState(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}
+function fmt(n){return Number(n).toLocaleString('ru-RU')}
+function showNotice(title,message){
+ let el=document.getElementById('marketNotice');
+ if(!el){
+  el=document.createElement('div');
+  el.id='marketNotice';
+  el.className='notice';
+  el.innerHTML='<strong></strong><span></span>';
+  document.body.appendChild(el)
+ }
+ el.querySelector('strong').textContent=title;
+ el.querySelector('span').textContent=message;
+ el.classList.add('show');
+ clearTimeout(noticeTimer);
+ noticeTimer=setTimeout(()=>el.classList.remove('show'),2800)
+}
+function updateBalance(){document.getElementById('balance').textContent=fmt(state.balance)+' ⭐';}
+function renderCases(){
+ document.getElementById('gifts').innerHTML=cases.map((c,i)=>`
+ <div class="gift">
+  <div class="emoji">${c.emoji}</div>
+  <strong>${c.name}</strong>
+  <div class="price">${fmt(c.price)} ⭐</div>
+  <button onclick="showCase(${i})">Открыть</button>
+ </div>`).join('');
+}
+function render(){updateBalance();renderCases();saveState();}
+
+function showCase(i){
+ selectedCaseIndex=i;
+ const c=cases[i];
+ document.getElementById('casesPage').classList.remove('active');
+ document.getElementById('casePage').style.display='block';
+ document.getElementById('caseTitle').textContent=c.emoji+' '+c.name;
+ document.getElementById('casePrice').textContent='Стоимость: '+fmt(c.price)+' ⭐';
+ document.getElementById('caseDrops').innerHTML=c.drops.map(x=>`
+ <div class="gift rarity-${x.rarity}">
+  <div class="emoji">${escapeHTML(x.name.split(' ')[0])}</div>
+  <strong>${escapeHTML(x.name.substring(x.name.indexOf(' ')+1))}</strong>
+  <div class="price">${x.chance}%</div>
+ </div>`).join('');
+ document.getElementById('roulette').style.display='none';
+ document.getElementById('winResult').innerHTML='';
+}
+function closeCasePage(){
+ if(opening)return;
+ document.getElementById('casePage').style.display='none';
+ document.getElementById('casesPage').classList.add('active');
+}
+function choosePrize(c){
+ let total=c.drops.reduce((s,x)=>s+x.chance,0),roll=Math.random()*total,sum=0;
+ for(const item of c.drops){sum+=item.chance;if(roll<sum)return item;}
+ return c.drops[c.drops.length-1];
+}
+function startCaseOpening(){if(selectedCaseIndex!==null&&!opening)openCase(selectedCaseIndex);}
+
+function openCase(i){
+ if(opening)return;
+ const c=cases[i];
+ if(state.balance<c.price){
+  showNotice('⭐ Недостаточно звёзд!','Тебе не хватает звёзд, чтобы открыть этот кейс.');
+  return;
+ }
+ opening=true;
+ const btn=document.getElementById('openButton');
+ btn.disabled=true;
+ state.balance-=c.price;
+ updateBalance();
+ saveState();
+
+ const prize=choosePrize(c);
+ const roulette=document.getElementById('roulette');
+ const track=document.getElementById('rouletteTrack');
+ document.getElementById('winResult').innerHTML='';
+ roulette.style.display='block';
+
+ let items=Array.from({length:35},()=>choosePrize(c));
+ items[27]=prize;
+
+ track.innerHTML=items.map(item=>`
+ <div class="roulette-item rarity-${item.rarity}">
+  ${escapeHTML(item.name.split(' ')[0])}
+  <small>${escapeHTML(item.name.substring(item.name.indexOf(' ')+1))}</small>
+ </div>`).join('');
+
+ track.style.transition='none';
+ track.style.transform='translateX(0px)';
+
+ requestAnimationFrame(()=>setTimeout(()=>{
+  const target=track.children[27];
+  const shift=target.offsetLeft+target.offsetWidth/2-roulette.clientWidth/2;
+  track.style.transition='transform 5s cubic-bezier(.12,.75,.15,1)';
+  track.style.transform=`translateX(-${shift}px)`;
+ },80));
+
+ setTimeout(()=>{
+  if(prize.rarity==='ultra')celebrateUltra();
+  currentPrize={...prize};
+  state.opened++;
+  saveState();
+
+  document.getElementById('winResult').innerHTML=`
+  <div class="win-card rarity-${prize.rarity} ${prize.rarity==='ultra'?'ultra-win':''}">
+   <h2 class="${prize.rarity==='ultra'?'ultra-title':''}">
+    ${prize.rarity==='ultra'?'💎 ULTRA RARE! 💎':escapeHTML(prize.name)}
+   </h2>
+   <p>${escapeHTML(prize.name)}</p>
+   <p>Редкость: ${rarityLabel(prize.rarity)}</p>
+   <p>Стоимость: ⭐ ${fmt(prize.price)}</p>
+   <button onclick="claimPrize()">🎒 Забрать</button>
+   <button onclick="sellPrize()">💰 Продать за ⭐ ${fmt(prize.price)}</button>
+  </div>`;
+  opening=false;
+  btn.disabled=false;
+ },5300);
+}
+function rarityLabel(r){
+ return ({common:'Обычная',rare:'Редкая',mythic:'Мифическая',legendary:'Легендарная',ultra:'Ультраредкая'})[r]||r
+}
+function celebrateUltra(){
+ const flash=document.createElement('div');
+ flash.className='ultra-flash';
+ document.body.appendChild(flash);
+ setTimeout(()=>flash.remove(),700);
+ const symbols=['💎','✨','🌟','💜','🏆'];
+ for(let j=0;j<38;j++){
+  const el=document.createElement('div');
+  el.className='confetti';
+  el.textContent=symbols[Math.floor(Math.random()*symbols.length)];
+  el.style.left=Math.random()*100+'vw';
+  el.style.animationDelay=Math.random()*.7+'s';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),3300);
+ }
+}
+function claimPrize(){
+ if(!currentPrize)return;
+ state.inventory.push({...currentPrize});
+ currentPrize=null;
+ document.getElementById('winResult').innerHTML='';
+ render();
+ showNotice('🎒 Подарок добавлен','Он уже находится в твоём инвентаре.');
+}
+function sellPrize(){
+ if(!currentPrize)return;
+ state.balance+=currentPrize.price;
+ currentPrize=null;
+ document.getElementById('winResult').innerHTML='';
+ render();
+ showNotice('💰 Продано!','Звёзды зачислены на баланс.');
+}
+
+function switchTab(tab){
+ if(opening)return;
+ document.querySelectorAll('main .page').forEach(p=>p.classList.remove('active'));
+ document.getElementById('casePage').style.display='none';
+ document.getElementById('casesPage').classList.toggle('active',tab==='cases');
+
+ if(tab==='inventory'){
+  document.getElementById('inventoryPage').classList.add('active');
+  renderInventory();
+ }
+ if(tab==='profile'){
+  document.getElementById('profilePage').classList.add('active');
+  renderProfile();
+ }
+ if(tab==='trade')document.getElementById('tradePage').classList.add('active');
+ if(tab==='sell'){
+  document.getElementById('sellPage').classList.add('active');
+  generateSellOffers();
+  updateListingGiftOptions();
+ }
+ if(tab==='buy'){
+  document.getElementById('buyPage').classList.add('active');
+  generateBuyOffers();
+  renderPlayerListings();
+ }
+ if(tab==='exchange'){
+  document.getElementById('exchangePage').classList.add('active');
+  document.getElementById('exchangeChat').style.display='none';
+  document.getElementById('exchangePeople').style.display='grid';
+  renderExchangePeople();
+ }
+}
+
+function renderInventory(){
+ const el=document.getElementById('inventoryItems');
+ if(!state.inventory.length){
+  el.innerHTML='<p class="muted">Пока нет подарков 😔</p>';
+  return;
+ }
+ el.innerHTML=state.inventory.map((g,i)=>`
+ <div class="gift rarity-${g.rarity}">
+  <div class="emoji">${escapeHTML(g.name.split(' ')[0])}</div>
+  <strong>${escapeHTML(g.name)}</strong>
+  <div class="price">⭐ ${fmt(g.price)}</div>
+  <small>${rarityLabel(g.rarity)}</small>
+ </div>`).join('');
+}
+function renderProfile(){
+ document.getElementById('profileBalance').textContent=fmt(state.balance)+' ⭐';
+ document.getElementById('inventoryCount').textContent=state.inventory.length;
+ document.getElementById('openedCount').textContent=state.opened||0;
+}
+
+function generateSellOffers(){
+ const el=document.getElementById('sellOffers');
+ if(!state.inventory.length){
+  el.innerHTML='<p class="muted">У тебя пока нет подарков для продажи 😔</p>';
+  sellOffers=[];
+  return;
+ }
+ sellOffers=Array.from({length:Math.min(12,Math.max(5,state.inventory.length*3))},(_,i)=>{
+  const gift=state.inventory[Math.floor(Math.random()*state.inventory.length)];
+  return{
+   id:i,name:gift.name,rarity:gift.rarity,
+   price:Math.max(1,Math.floor(gift.price*(.6+Math.random()*.8))),
+   trader:traderNames[Math.floor(Math.random()*traderNames.length)],
+   active:true
+  }
+ });
+ renderSellOffers();
+}
+function renderSellOffers(){
+ document.getElementById('sellOffers').innerHTML=sellOffers.map(o=>`
+ <div class="gift rarity-${o.rarity}">
+  <strong>${o.trader}</strong>
+  <div>${escapeHTML(o.name)}</div>
+  <div class="price">Предлагает: ⭐ ${fmt(o.price)}</div>
+  ${o.active?`
+   <button onclick="acceptSellOffer(${o.id})">Принять</button>
+   <button class="secondary" style="margin-top:7px" onclick="declineSellOffer(${o.id})">Отклонить</button>
+  `:'<small>Предложение закрыто</small>'}
+ </div>`).join('');
+}
+function acceptSellOffer(id){
+ const o=sellOffers.find(x=>x.id===id);
+ if(!o||!o.active)return;
+ const idx=state.inventory.findIndex(g=>g.name===o.name);
+ if(idx<0){
+  o.active=false;
+  renderSellOffers();
+  showNotice('Подарок не найден','Возможно, ты уже продал его.');
+  return;
+ }
+ state.inventory.splice(idx,1);
+ state.balance+=o.price;
+ o.active=false;
+ renderSellOffers();
+ render();
+ renderInventory();
+ showNotice('💰 Продано!',`Ты получил ${fmt(o.price)} ⭐`);
+}
+function declineSellOffer(id){
+ const o=sellOffers.find(x=>x.id===id);
+ if(o){o.active=false;renderSellOffers();}
+}
+
+function updateListingGiftOptions(){
+ const s=document.getElementById('listingGift');
+ s.innerHTML='<option value="">Выбери подарок из инвентаря</option>';
+ state.inventory.forEach((g,i)=>{
+  const op=document.createElement('option');
+  op.value=i;
+  op.textContent=g.name+' — '+rarityLabel(g.rarity);
+  s.appendChild(op);
+ });
+}
+function createListing(){
+ const s=document.getElementById('listingGift');
+ const p=Number(document.getElementById('listingPrice').value);
+ const d=document.getElementById('listingDescription').value.trim();
+
+ if(s.value===''||!state.inventory[Number(s.value)]){
+  showNotice('🎁 Выбери подарок','Сначала выбери подарок из инвентаря.');
+  return;
+ }
+ if(!Number.isSafeInteger(p)||p<1){
+  showNotice('⭐ Проверь цену','Цена должна быть целым числом больше нуля.');
+  return;
+ }
+ if(!d){
+  showNotice('📝 Добавь описание','Напиши пару слов о подарке.');
+  return;
+ }
+
+ const gift=state.inventory.splice(Number(s.value),1)[0];
+ state.playerListings.unshift({
+  id:Date.now()+Math.random(),
+  name:gift.name,rarity:gift.rarity,
+  originalPrice:gift.price,price:p,
+  description:d,seller:'Ты'
+ });
+
+ document.getElementById('listingPrice').value='';
+ document.getElementById('listingDescription').value='';
+ updateListingGiftOptions();
+ render();
+ renderInventory();
+ showNotice('📤 Объявление создано','Подарок выставлен на твоём рынке.');
+}
+
+function generateBuyOffers(){
+ const all=cases.flatMap(c=>c.drops);
+ buyOffers=Array.from({length:24},(_,i)=>{
+  const g=all[Math.floor(Math.random()*all.length)];
+  return{
+   id:i,name:g.name,rarity:g.rarity,
+   price:Math.max(1,Math.floor(g.price*(1.1+Math.random()*.7))),
+   seller:traderNames[Math.floor(Math.random()*traderNames.length)],
+   active:true
+  }
+ });
+ renderBuyOffers();
+}
+function renderBuyOffers(){
+ document.getElementById('buyOffers').innerHTML=buyOffers.map(o=>`
+ <div class="gift rarity-${o.rarity}">
+  <strong>Продавец: ${o.seller}</strong>
+  <div>${escapeHTML(o.name)}</div>
+  <div class="price">Цена: ⭐ ${fmt(o.price)}</div>
+  ${o.active?`<button onclick="buyTraderGift(${o.id})">Купить</button>`:'<small>Предложение закрыто</small>'}
+ </div>`).join('');
+}
+function buyTraderGift(id){
+ const o=buyOffers.find(x=>x.id===id);
+ if(!o||!o.active)return;
+ if(state.balance<o.price){
+  showNotice('⭐ Недостаточно звёзд','Не хватает звёзд для покупки.');
+  return;
+ }
+ state.balance-=o.price;
+ state.inventory.push({name:o.name,price:Math.max(1,Math.floor(o.price/1.5)),rarity:o.rarity});
+ o.active=false;
+ renderBuyOffers();
+ render();
+ showNotice('🎁 Покупка успешна','Подарок добавлен в инвентарь.');
+}
+function renderPlayerListings(){
+ const el=document.getElementById('myListings');
+ if(!state.playerListings.length){
+  el.innerHTML='<p class="muted">Пока нет объявлений.</p>';
+  return;
+ }
+ el.innerHTML=state.playerListings.map(x=>`
+ <div class="gift rarity-${x.rarity}">
+  <strong>👤 ${x.seller}</strong>
+  <div>${escapeHTML(x.name)}</div>
+  <div class="price">⭐ ${fmt(x.price)}</div>
+  <p>${escapeHTML(x.description)}</p>
+  <button class="secondary" onclick="cancelPlayerListing('${x.id}')">Снять с продажи</button>
+ </div>`).join('');
+}
+function cancelPlayerListing(id){
+ const i=state.playerListings.findIndex(x=>String(x.id)===String(id));
+ if(i<0)return;
+ const x=state.playerListings.splice(i,1)[0];
+ state.inventory.push({name:x.name,price:x.originalPrice,rarity:x.rarity});
+ renderPlayerListings();
+ render();
+ showNotice('🎁 Подарок возвращён','Он снова в твоём инвентаре.');
+}
+
+function renderExchangePeople(){
+ document.getElementById('exchangePeople').innerHTML=exchangeTraders.map((t,i)=>`
+ <div class="gift">
+  <strong>🤝 ${t.name}</strong>
+  <p>${t.personality}</p>
+  <p>Предлагает: ${t.gift.name}</p>
+  <div class="price">Оценка: ⭐ ${fmt(t.gift.price)}</div>
+  <button onclick="openExchangeChat(${i})">Начать переговоры</button>
+ </div>`).join('');
+}
+function addExchangeMessage(msg,type){
+ const box=document.getElementById('exchangeMessages');
+ const bubble=document.createElement('div');
+ bubble.className='message '+type;
+ const sender=document.createElement('small');
+ sender.textContent=type==='player'?'Ты':exchangeTraders[currentTraderIndex]?.name||'Торговец';
+ const content=document.createElement('div');
+ content.textContent=msg;
+ bubble.append(sender,content);
+ box.appendChild(bubble);
+ box.scrollTop=box.scrollHeight;
+}
+function openExchangeChat(i){
+ currentTraderIndex=i;
+ const t=exchangeTraders[i];
+ document.getElementById('exchangePeople').style.display='none';
+ document.getElementById('exchangeChat').style.display='block';
+ document.getElementById('exchangeChatTitle').textContent='💬 '+t.name;
+ document.getElementById('exchangeTargetGift').innerHTML=`
+  <strong>🎁 Подарок торговца: ${escapeHTML(t.gift.name)}</strong>
+  <div class="price">⭐ ${fmt(t.gift.price)}</div>
+  <small>${rarityLabel(t.gift.rarity)}</small>`;
+ document.getElementById('exchangeMessages').innerHTML='';
+ addExchangeMessage(t.greeting,'trader');
+}
+function closeExchangeChat(){
+ document.getElementById('exchangeChat').style.display='none';
+ document.getElementById('exchangePeople').style.display='grid';
+ currentTraderIndex=null;
+}
+function sendExchangeMessage(){
+ const input=document.getElementById('exchangeInput');
+ const msg=input.value.trim();
+ if(!msg||currentTraderIndex===null)return;
+ addExchangeMessage(msg,'player');
+ input.value='';
+ const t=exchangeTraders[currentTraderIndex],lower=msg.toLowerCase();
+ let reply;
+
+ if(/привет|здравствуй/i.test(lower))reply=t.greeting;
+ else if(/что тебе интерес|что хочешь|что ищешь/i.test(lower))
+  reply='Мне интересны подарки редкости: '+t.likes.map(rarityLabel).join(', ')+'.';
+ else if(/спасибо/i.test(lower))reply='Всегда пожалуйста! Продолжим переговоры?';
+ else if(/обмен|подар|предлож/i.test(lower))
+  reply='Можешь нажать «Предложить обмен», и я рассмотрю конкретный подарок.';
+ else reply=['Давай обсудим подробнее.','Интересная мысль! Что ещё можешь предложить?','Я пока думаю над условиями.','Посмотрим, получится ли найти взаимовыгодный вариант.'][Math.floor(Math.random()*4)];
+
+ setTimeout(()=>{
+  if(currentTraderIndex!==null)addExchangeMessage(reply,'trader');
+ },450);
+}
+function showExchangeOfferForm(){
+ const s=document.getElementById('exchangeGiftSelect');
+ s.innerHTML='<option value="">Выбери подарок</option>';
+ state.inventory.forEach((g,i)=>{
+  const o=document.createElement('option');
+  o.value=i;
+  o.textContent=g.name+' — ⭐ '+fmt(g.price);
+  s.appendChild(o);
+ });
+ document.getElementById('exchangeOfferForm').style.display='block';
+}
+function hideExchangeOfferForm(){document.getElementById('exchangeOfferForm').style.display='none';}
+function sendExchangeOffer(){
+ if(currentTraderIndex===null)return;
+ const s=document.getElementById('exchangeGiftSelect');
+ const extra=Number(document.getElementById('exchangeExtraStars').value);
+ const idx=Number(s.value);
+ const t=exchangeTraders[currentTraderIndex];
+
+ if(s.value===''||!state.inventory[idx]){
+  showNotice('🎁 Выбери подарок','Сначала выбери подарок из инвентаря.');
+  return;
+ }
+ if(!Number.isSafeInteger(extra)||extra<0){
+  showNotice('⭐ Проверь доплату','Укажи целое число от нуля.');
+  return;
+ }
+ if(extra>state.balance){
+  showNotice('⭐ Недостаточно звёзд','На балансе не хватает звёзд.');
+  return;
+ }
+
+ const offered=state.inventory[idx];
+ const offeredValue=offered.price+extra;
+ const targetValue=t.gift.price;
+
+ addExchangeMessage(`Предлагаю ${offered.name}${extra?' и доплату '+fmt(extra)+' ⭐':''} за ${t.gift.name}.`,'player');
+ hideExchangeOfferForm();
+
+ const score=offeredValue/targetValue;
+ let answer;
+
+ if(score>=1.15){
+  answer='Сделка мне подходит! Подтверждаю обмен.';
+  state.inventory.splice(idx,1);
+  if(extra>0)state.balance-=extra;
+  state.inventory.push({...t.gift});
+  addExchangeMessage(answer,'trader');
+  render();
+  showNotice('🤝 Обмен состоялся','Подарок торговца добавлен в инвентарь.');
+ }else if(score>=.85){
+  answer='Предложение интересное, но добавь немного звёзд или выбери подарок подороже.';
+  addExchangeMessage(answer,'trader');
+ }else{
+  answer='Пока не готов согласиться. Для меня это неравноценный обмен.';
+  addExchangeMessage(answer,'trader');
+ }
+}
+
+function resetGame(){
+ if(!confirm('Точно сбросить баланс, инвентарь и прогресс?'))return;
+ state={balance:1000,inventory:[],opened:0,playerListings:[]};
+ saveState();
+ render();
+ renderProfile();
+ showNotice('Прогресс сброшен','Начинаем заново!');
+}
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+loadState();
+render();
+</script>
+</body>
+</html>
