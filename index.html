@@ -212,15 +212,22 @@ const exchangeTraders=[
  {name:'Илья',personality:'Быстрый и решительный.',greeting:'Привет! Давай сразу к делу.',likes:['rare','mythic','legendary'],gift:{name:'💠 Сапфир',price:150,rarity:'legendary'}},
  {name:'Дима',personality:'Жёсткий торговец. Всегда ищет преимущество.',greeting:'Сначала покажи предложение.',likes:['mythic','legendary'],gift:{name:'🪽 Крылья',price:90,rarity:'mythic'}}
 ];
-const tg = window.Telegram.WebApp;
+const tg = window.Telegram?.WebApp;
 
-tg.ready();
-tg.expand();
+let telegramUser = null;
 
-const telegramUser = tg.initDataUnsafe?.user;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  telegramUser = tg.initDataUnsafe?.user;
+}
+
+const nameElement = document.getElementById("telegramName");
+
 if (telegramUser) {
-  document.getElementById("telegramName").textContent =
-    telegramUser.first_name;
+  nameElement.textContent = telegramUser.first_name;
+} else {
+  nameElement.textContent = "Нет данных Telegram";
 }
 console.log("Telegram user:", telegramUser);
 let state={balance:300,inventory:[],opened:0,playerListings:[]};
