@@ -393,13 +393,14 @@ async def api_inventory(request):
         {
             "id": row["id"],
             "name": row["gift_name"],
+            "price": row["buy_price"],
             "buy_price": row["buy_price"],
+            "rarity": "ordinary",
         }
         for row in rows
     ]
 
     return json_ok(items=items)
-
 
 # ---------------- API: CASES ----------------
 
