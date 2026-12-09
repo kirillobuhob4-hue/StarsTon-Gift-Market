@@ -825,13 +825,27 @@ function sendExchangeOffer(){
  }
 }
 
-function resetGame(){
+async function resetGame(){
  if(!confirm('Точно сбросить баланс, инвентарь и прогресс?'))return;
- state={balance:1000,inventory:[],opened:0,playerListings:[]};
- saveState();
- render();
- renderProfile();
- showNotice('Прогресс сброшен','Начинаем заново!');
+
+ try {
+  const data = await apiRequest("/api/reset", {
+   method: "POST"
+  });
+
+  state.balance = data.balance;
+  state.inventory = [];
+  state.opened = 0;
+  state.playerListings = [];
+
+  saveState();
+  render();
+  renderProfile();
+
+  showNotice('Прогресс сброшен','Баланс возвращён к 1000 ⭐!');
+ } catch(error) {
+  showNotice('Ошибка сброса', error.message);
+ }
 }
 function escapeHTML(s){
  return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
