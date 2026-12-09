@@ -396,6 +396,7 @@ function choosePrize(c){
 function startCaseOpening(){if(selectedCaseIndex!==null&&!opening)openCase(selectedCaseIndex);}
 
 
+
 async function openCase(i){
  if(opening)return;
 
@@ -410,7 +411,70 @@ async function openCase(i){
   return;
  }
 
- 
+ opening=true;
+ const btn=document.getElementById('openButton');
+ btn.disabled=true;
+
+ try {
+  const data=await apiRequest('/api/cases/open',{
+   method:'POST',
+   body:JSON.stringify({case_id:caseId})
+  });
+
+  state.balance=data.balance;
+  updateBalance();
+  saveState();
+
+  const prize={
+   id:data.gift.id,
+   name:data.gift.name,
+   price:data.gift.price,
+   value:data.gift.value,
+   rarity:data.gift.rarity
+  };
+
+  const roulette=document.getElementById('roulette');
+  const track=document.getElementById('rouletteTrack');
+  document.getElementById('winResult').innerHTML='';
+  roulette.style.display='block';
+
+  let items=Array.from({length:35},()=>choosePrize(c));
+  items[27]=prize;
+
+  track.innerHTML=items.map(item=>`
+   <div class="roulette-item rarity-${item.rarity}">
+    ${escapeHTML(item.name.split(' ')[0])}
+    <small>${escapeHTML(item.name.substring(item.name.indexOf(' ')+1))}</small>
+   </div>`).join('');
+
+  track.style.transition='none';
+  track.style.transform='translateX(0px)';
+
+  requestAnimationFrame(()=>setTimeout(()=>{
+   const target=track.children[27];
+   const shift=target.offsetLeft+target.offsetWidth/2-roulette.clientWidth/2;
+   track.style.transition='transform 5s cubic-bezier(.12,.75,.15,1)';
+   track.style.transform=`translateX(-${shift}px)`;
+  },80));
+
+  setTimeout(()=>{
+   if(prize.rarity==='ultra')celebrateUltra();
+   currentPrize={...prize};
+
+   document.getElementById('winResult').innerHTML=`
+    <div class="win-card rarity-${prize.rarity} ${prize.rarity==='ultra'?'ultra-win':''}">
+     <h2 class="${prize.rarity==='ultra'?'ultra-title':''}">
+      ${prize.rarity==='ultra'?'💎 ULTRA RARE! 💎':escapeHTML(prize.name)}
+     </h2>
+     <p>${escapeHTML(prize.name)}</p>
+     <p>Редкость: ${rarityLabel(prize.rarity)}</p>
+     <p>Стоимость: ⭐ ${fmt(prize.price)}</p>
+     <button onclick="claimPrize()">🎒 Забрать</button>
+    </div>`;
+
+   opening=false;
+   btn.disabled=false;
+  },5300);
 
  } catch(error) {
   opening=false;
@@ -419,59 +483,6 @@ async function openCase(i){
  }
 }
 
- opening=true;
- const btn=document.getElementById('openButton');
- btn.disabled=true;
- state.balance-=c.price;
- updateBalance();
- saveState();
-
- const prize=choosePrize(c);
- const roulette=document.getElementById('roulette');
- const track=document.getElementById('rouletteTrack');
- document.getElementById('winResult').innerHTML='';
- roulette.style.display='block';
-
- let items=Array.from({length:35},()=>choosePrize(c));
- items[27]=prize;
-
- track.innerHTML=items.map(item=>`
- <div class="roulette-item rarity-${item.rarity}">
-  ${escapeHTML(item.name.split(' ')[0])}
-  <small>${escapeHTML(item.name.substring(item.name.indexOf(' ')+1))}</small>
- </div>`).join('');
-
- track.style.transition='none';
- track.style.transform='translateX(0px)';
-
- requestAnimationFrame(()=>setTimeout(()=>{
-  const target=track.children[27];
-  const shift=target.offsetLeft+target.offsetWidth/2-roulette.clientWidth/2;
-  track.style.transition='transform 5s cubic-bezier(.12,.75,.15,1)';
-  track.style.transform=`translateX(-${shift}px)`;
- },80));
-
- setTimeout(()=>{
-  if(prize.rarity==='ultra')celebrateUltra();
-  currentPrize={...prize};
-  state.opened++;
-  saveState();
-
-  document.getElementById('winResult').innerHTML=`
-  <div class="win-card rarity-${prize.rarity} ${prize.rarity==='ultra'?'ultra-win':''}">
-   <h2 class="${prize.rarity==='ultra'?'ultra-title':''}">
-    ${prize.rarity==='ultra'?'💎 ULTRA RARE! 💎':escapeHTML(prize.name)}
-   </h2>
-   <p>${escapeHTML(prize.name)}</p>
-   <p>Редкость: ${rarityLabel(prize.rarity)}</p>
-   <p>Стоимость: ⭐ ${fmt(prize.price)}</p>
-   <button onclick="claimPrize()">🎒 Забрать</button>
-   <button onclick="sellPrize()">💰 Продать за ⭐ ${fmt(prize.price)}</button>
-  </div>`;
-  opening=false;
-  btn.disabled=false;
- },5300);
-}
 function rarityLabel(r){
  return ({common:'Обычная',rare:'Редкая',mythic:'Мифическая',legendary:'Легендарная',ultra:'Ультраредкая'})[r]||r
 }
