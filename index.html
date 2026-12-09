@@ -78,6 +78,18 @@ option{background:#171c32;color:white}
 .notice.show{opacity:1;transform:translate(-50%,0)}
 .notice strong{display:block;color:var(--gold);margin-bottom:7px}
 .muted{color:#a9b0ca}
+.daily-card{
+  margin-top:18px;
+  padding:25px 18px;
+  border:1px solid #a78bfa77;
+  border-radius:22px;
+  text-align:center;
+  background:linear-gradient(145deg,#30205c,#151a32);
+  box-shadow:0 0 25px #8b5cf633;
+}
+.daily-card .emoji{font-size:65px}
+.daily-timer{color:#ffd76a;margin:15px 0}
+.daily-button{max-width:260px}
 @media(max-width:420px){body{padding-left:12px;padding-right:12px}.balance{right:58px;padding:8px 11px}.amount{font-size:15px}#caseDrops{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
@@ -100,7 +112,16 @@ option{background:#171c32;color:white}
   <h3>🎁 Возможные подарки</h3><div id="caseDrops"></div>
 </section>
 <div id="winResult"></div>
-
+<section id="dailyPage" class="page">
+  <h2>🎁 Ежедневная награда</h2>
+  <div class="daily-card">
+    <div class="emoji">🎁</div>
+    <h2>Подарок каждый день!</h2>
+    <p class="muted">Заходи каждый день и получай случайный подарок в свою коллекцию.</p>
+    <div id="dailyTimer" class="daily-timer">Награда доступна!</div>
+    <button id="dailyButton" class="daily-button" onclick="claimDailyReward()">🎁 Забрать награду</button>
+  </div>
+</section>
 <section id="inventoryPage" class="page"><h2>🎒 Мой инвентарь</h2><div id="inventoryItems" class="grid"></div></section>
 <section id="profilePage" class="page">
   <h2>👤 Мой профиль</h2><div class="balance" style="position:static;display:inline-block"><div id="profileBalance" class="amount">1 000 ⭐</div></div>
@@ -156,7 +177,7 @@ option{background:#171c32;color:white}
 </main>
 
 <nav>
-  <span onclick="switchTab('cases')">🎁<br>Кейсы</span>
+  <span onclick="switchTab('cases')">🎁<br>Кейсы</span><span onclick="switchTab('daily')">🎁<br>Награда</span>
   <span onclick="switchTab('inventory')">🎒<br>Инвентарь</span>
   <span onclick="switchTab('trade')">🤝<br>Торговля</span>
   <span onclick="switchTab('profile')">👤<br>Профиль</span>
@@ -188,7 +209,7 @@ const exchangeTraders=[
  {name:'Дима',personality:'Жёсткий торговец. Всегда ищет преимущество.',greeting:'Сначала покажи предложение.',likes:['mythic','legendary'],gift:{name:'🪽 Крылья',price:90,rarity:'mythic'}}
 ];
 
-let state={balance:1000,inventory:[],opened:0,playerListings:[]};
+let state={balance:300,inventory:[],opened:0,playerListings:[]};
 let selectedCaseIndex=null,opening=false,currentPrize=null,currentTraderIndex=null,noticeTimer=null,sellOffers=[],buyOffers=[];
 
 function loadState(){
@@ -225,7 +246,71 @@ function renderCases(){
  </div>`).join('');
 }
 function render(){updateBalance();renderCases();saveState();}
+const DAILY_COOLDOWN = 24 * 60 * 60 * 1000;
 
+function renderDailyReward(){
+  const timer = document.getElementById('dailyTimer');
+  const button = document.getElementById('dailyButton');
+
+  const lastClaim = Number(state.dailyRewardAt || 0);
+  const remaining = DAILY_COOLDOWN - (Date.now() - lastClaim);
+
+  if(remaining <= 0){
+    timer.textContent = '✨ Награда доступна!';
+    button.disabled = false;
+    button.textContent = '🎁 Забрать награду';
+  }else{
+    const hours = Math.floor(remaining / 3600000);
+    const minutes = Math.floor((remaining % 3600000) / 60000);
+    const seconds = Math.floor((remaining % 60000) / 1000);
+
+    timer.textContent =
+      `Следующая награда через ${hours}ч ${minutes}м ${seconds}с`;
+
+    button.disabled = true;
+    button.textContent = '⏳ Уже получено';
+  }
+}
+
+function claimDailyReward(){
+  const lastClaim = Number(state.dailyRewardAt || 0);
+
+  if(Date.now() - lastClaim < DAILY_COOLDOWN){
+    showNotice('⏳ Подожди немного','Следующая награда ещё не доступна.');
+    renderDailyReward();
+    return;
+  }
+
+  const allGifts = cases.flatMap(c => c.drops);
+  const gift = allGifts[Math.floor(Math.random() * allGifts.length)];
+
+  state.inventory.push({...gift});
+  state.dailyRewardAt = Date.now();
+
+  saveState();
+  render();
+  renderDailyReward();
+
+  celebrateUltra();
+
+  document.getElementById('winResult').innerHTML = `
+    <div class="win-card rarity-${gift.rarity}">
+      <h2>🎉 ЕЖЕДНЕВНАЯ НАГРАДА!</h2>
+      <div class="emoji">${escapeHTML(gift.name.split(' ')[0])}</div>
+      <h2>${escapeHTML(gift.name)}</h2>
+      <p>Редкость: ${rarityLabel(gift.rarity)}</p>
+      <p>Стоимость: ⭐ ${fmt(gift.price)}</p>
+      <button onclick="closeDailyReward()">🎒 Отлично!</button>
+    </div>
+  `;
+
+  showNotice('🎁 Награда получена!',gift.name+' добавлен в инвентарь.');
+}
+
+function closeDailyReward(){
+  document.getElementById('winResult').innerHTML='';
+  renderInventory();
+}
 function showCase(i){
  selectedCaseIndex=i;
  const c=cases[i];
@@ -355,7 +440,10 @@ function switchTab(tab){
  document.querySelectorAll('main .page').forEach(p=>p.classList.remove('active'));
  document.getElementById('casePage').style.display='none';
  document.getElementById('casesPage').classList.toggle('active',tab==='cases');
-
+if(tab==='daily'){
+  document.getElementById('dailyPage').classList.add('active');
+  renderDailyReward();
+}
  if(tab==='inventory'){
   document.getElementById('inventoryPage').classList.add('active');
   renderInventory();
