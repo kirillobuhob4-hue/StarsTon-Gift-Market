@@ -662,6 +662,18 @@ function updateListingGiftOptions(){
   s.appendChild(op);
  });
 }
+
+function sellInventoryGift(index){
+ const gift = state.inventory[index];
+ if(!gift)return;
+
+ switchTab('sell');
+
+ const select = document.getElementById('listingGift');
+ if(select){
+  select.value = String(index);
+ }
+}
 function createListing(){
  const s=document.getElementById('listingGift');
  const p=Number(document.getElementById('listingPrice').value);
