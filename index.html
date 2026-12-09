@@ -301,7 +301,13 @@ function renderCases(){
   <button onclick="showCase(${i})">Открыть</button>
  </div>`).join('');
 }
-function render(){updateBalance();renderCases();saveState();}
+function render(){
+ updateBalance();
+ renderCases();
+ renderInventory();
+ renderProfile();
+ saveState();
+}
 const DAILY_COOLDOWN = 24 * 60 * 60 * 1000;
 
 function renderDailyReward(){
