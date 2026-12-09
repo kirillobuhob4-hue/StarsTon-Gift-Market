@@ -472,15 +472,16 @@ async def api_open_case(request):
             new_balance = balance - case["price"]
 
     return json_ok(
-        gift={
-            "id": item_id,
-            "name": prize["name"],
-            "value": prize["value"],
-        },
-        balance=new_balance,
-        case_id=case_id,
-    )
-
+    gift={
+        "id": item_id,
+        "name": prize["name"],
+        "value": prize["value"],
+        "price": prize["value"],
+        "rarity": prize["rarity"],
+    },
+    balance=new_balance,
+    case_id=case_id,
+)
 
 # ---------------- API: DAILY REWARD ----------------
 
