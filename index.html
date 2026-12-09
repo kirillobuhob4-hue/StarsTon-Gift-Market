@@ -528,13 +528,35 @@ async function claimPrize(){
  }
 }
 
-function sellPrize(){
- if(!currentPrize)return;
- state.balance+=currentPrize.price;
- currentPrize=null;
- document.getElementById('winResult').innerHTML='';
- render();
- showNotice('💰 Продано!','Звёзды зачислены на баланс.');
+
+async function sellPrize(){
+ if(!currentPrize || !currentPrize.id)return;
+
+ const itemId=currentPrize.id;
+
+ try {
+  const data=await apiRequest(`/api/inventory/${itemId}/sell`,{
+   method:'POST'
+  });
+
+  state.balance=data.balance;
+  currentPrize=null;
+
+  document.getElementById('winResult').innerHTML='';
+
+  const inventoryData=await apiRequest('/api/inventory');
+  state.inventory=inventoryData.items || [];
+
+  render();
+
+  showNotice(
+   '💰 Продано!',
+   `Ты получил ${fmt(data.sold.price)} ⭐`
+  );
+
+ } catch(error) {
+  showNotice('Ошибка продажи',error.message);
+ }
 }
 
 function switchTab(tab){
