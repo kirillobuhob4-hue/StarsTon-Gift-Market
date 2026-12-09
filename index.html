@@ -566,7 +566,7 @@ async function claimPrize(){
  try {
   const data=await apiRequest('/api/inventory');
 
-  state.inventory=data.inventory || [];
+  state.inventory=data.items || [];
   saveState();
   render();
 
