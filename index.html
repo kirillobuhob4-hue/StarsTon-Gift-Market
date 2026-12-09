@@ -250,7 +250,11 @@ const nameElement = document.getElementById("telegramName");;
 apiRequest("/api/profile")
   .then(data => {
     nameElement.textContent = data.user.first_name;
-    alert("Сервер подключён! Баланс: " + data.balance);
+
+    state.balance = data.balance;
+    updateBalance();
+
+    console.log("Баланс загружен с сервера:", data.balance);
   })
   .catch(error => {
     alert("Ошибка подключения: " + error.message);
