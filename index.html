@@ -476,6 +476,7 @@ async function openCase(i){
      <p>Редкость: ${rarityLabel(prize.rarity)}</p>
      <p>Стоимость: ⭐ ${fmt(prize.price)}</p>
      <button onclick="claimPrize()">🎒 Забрать</button>
+     <button onclick="sellPrize()">💰 Продать за ⭐ ${fmt(Math.max(1,Math.floor(prize.price*0.8)))}</button>
     </div>`;
 
    opening=false;
