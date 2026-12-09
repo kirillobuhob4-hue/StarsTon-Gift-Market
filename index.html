@@ -95,7 +95,10 @@ option{background:#171c32;color:white}
 </style>
 </head>
 <body>
-<header><div class="logo">✦ StarsTon Market</div><div class="avatar">👤</div></header>
+<header>
+  <div class="logo">✦ StarsTon Market</div>
+  <div class="avatar" id="telegramName">👤</div>
+</header>
 <div class="balance"><div class="amount" id="balance">1 000 ⭐</div></div>
 
 <main>
@@ -215,7 +218,10 @@ tg.ready();
 tg.expand();
 
 const telegramUser = tg.initDataUnsafe?.user;
-
+if (telegramUser) {
+  document.getElementById("telegramName").textContent =
+    telegramUser.first_name;
+}
 console.log("Telegram user:", telegramUser);
 let state={balance:300,inventory:[],opened:0,playerListings:[]};
 let selectedCaseIndex=null,opening=false,currentPrize=null,currentTraderIndex=null,noticeTimer=null,sellOffers=[],buyOffers=[];
