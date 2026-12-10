@@ -401,7 +401,6 @@ async def api_inventory(request):
     ]
 
     return json_ok(items=items)
-
 # ---------------- API: CASES ----------------
 
 async def api_cases(request):
